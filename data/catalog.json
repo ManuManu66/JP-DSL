@@ -17,11 +17,13 @@
     "pepperoni",
     "sausage",
     "ham",
-    "mushrooms"
+    "mushrooms",
+    "salami"
   ],
   "drinks": [
     "sprite",
     "water",
-    "lemonade"
+    "lemonade",
+    "cocacola"
   ]
 }

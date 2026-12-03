@@ -9,16 +9,38 @@ defined in the Rules and Grammar document:
   - Kitchen staff: advance an order's status forward, one step at a time.
   - Domain Expert: add/remove catalog items (crusts, sauces, cheeses,
     toppings, drinks) -- the only place CRUD on terminal symbols happens.
+    The Domain Expert also has access to the Engine page, where the
+    generated DSL models (catalog and orders) can be inspected.
+
+Architecture, in DSL terms:
+  - dsl_builder.py is the Engine: it parses and validates every model
+    (catalog or order) against pizzeria.tx before anything is saved.
+  - The Domain Expert IDE (/catalog, /engine) is a DESIGN-TIME / technical
+    area: here the catalog *model* is authored and models can be inspected.
+  - The Orders screens (/, /orders/...) are the RUNTIME system used by the
+    receptionist and kitchen staff: they submit order *models* to the same
+    Engine while the pizzeria operates, with no technical/model details
+    exposed to them.
+  All of this lives in one Flask app for simplicity, but these are
+  different moments in the DSL's life, not the same thing.
 
 Everything is persisted as JSON (data/orders.json, data/catalog.json).
 Nothing leaves this machine.
 """
 
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import (
+    Flask, render_template, request, redirect, url_for, flash, session,
+    Response,
+)
 
 import storage
-from dsl_builder import validate_order_data, validate_catalog_data
+from dsl_builder import (
+    validate_order_data,
+    validate_catalog_data,
+    export_catalog_model,
+    export_order_model,
+)
 
 app = Flask(__name__)
 app.secret_key = "pizzeria-dsl-dev"  # local-only app, fine to hardcode
@@ -34,7 +56,7 @@ def domain_expert_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get("user") or session.get("role") != "domain_expert":
-            flash("Please log in as a Domain Expert to access the catalog.", "error")
+            flash("Please log in as a Domain Expert to access this page.", "error")
             next_url = request.url if request.method == "GET" else url_for("catalog_view")
             return redirect(url_for("login", next=next_url))
         return f(*args, **kwargs)
@@ -313,6 +335,67 @@ def catalog_view():
                     return redirect(url_for("catalog_view"))
 
     return render_template("catalog.html", catalog=catalog, errors=errors)
+
+
+# ---------------------------------------------------------------- engine --
+# Domain Expert-only, technical area: where generated DSL models can be
+# inspected. Deliberately separate from the Orders screens above, which
+# are the plain end-user (receptionist / kitchen) runtime UI.
+
+@app.route("/engine")
+@domain_expert_required
+def engine_view():
+    orders = sorted(storage.load_orders(), key=lambda o: o["id"], reverse=True)
+    return render_template("engine.html", orders=orders)
+
+
+@app.route("/catalog/model")
+@domain_expert_required
+def catalog_model():
+    """Show the generated DSL model (plain text) for the current catalog."""
+    catalog = storage.load_catalog()
+    model_text = export_catalog_model(catalog)
+    return render_template(
+        "model_view.html",
+        title="Catalog - Generated Model",
+        back_url=url_for("engine_view"),
+        back_label="Back to Engine",
+        download_name="catalog.pizza",
+        model_text=model_text,
+    )
+
+
+@app.route("/catalog/model/download")
+@domain_expert_required
+def catalog_model_download():
+    catalog = storage.load_catalog()
+    model_text = export_catalog_model(catalog)
+    return Response(
+        model_text,
+        mimetype="text/plain",
+        headers={"Content-Disposition": "attachment; filename=catalog.pizza"},
+    )
+
+
+@app.route("/orders/<int:order_id>/model")
+@domain_expert_required
+def order_model(order_id):
+    """Show the generated DSL model (plain text) for a single order."""
+    order = storage.get_order(order_id)
+    if order is None:
+        flash("Order not found.", "error")
+        return redirect(url_for("engine_view"))
+
+    catalog = storage.load_catalog()
+    model_text = export_order_model(order, catalog)
+    return render_template(
+        "model_view.html",
+        title=f"Order #{order_id} - Generated Model",
+        back_url=url_for("engine_view"),
+        back_label="Back to Engine",
+        download_name=f"order-{order_id}.pizza",
+        model_text=model_text,
+    )
 
 
 if __name__ == "__main__":

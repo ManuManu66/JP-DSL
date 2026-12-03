@@ -41,8 +41,29 @@ Then open http://127.0.0.1:5000 in your browser.
   **Protected by Domain Expert Login**:
   - Allowed users: `Luis`, `Manu`, `Thelma`
   - Password: `pizz@321!`
+- **Engine** (`/engine`) - Domain Expert-only, technical page. Lists
+  every model the Engine can generate (the catalog, and each order) so
+  they can be inspected or downloaded as plain Pizzeria DSL text.
 
-## Notes / things you may want to add later
+## Architecture (Engine, Models, IDE vs. Runtime)
+
+- **Model**: a real Pizzeria DSL program (plain text that conforms to
+  `pizzeria.tx`) — a catalog, or a catalog plus an order. `dsl_builder.py`
+  generates these models from the JSON the app stores.
+- **Engine**: `dsl_builder.py`, together with `pizzeria.tx` (via textX) and
+  the validators (`validator.py`, `validate_catalog.py`), is the Engine —
+  the component that parses and validates every model before it is saved.
+  Nothing reaches `data/*.json` without passing through the Engine first.
+- **IDE vs. Runtime**: the Domain Expert area (`/catalog`, `/engine`) is
+  **design-time / technical** — it is where the catalog model is authored
+  and where generated models can be inspected. The Orders screen (`/`,
+  `/orders/...`) is the **runtime** system used by the receptionist and
+  kitchen staff — plain business actions only, no model/DSL details
+  exposed there. Both run inside this one Flask app for simplicity, but
+  they represent two different moments in the DSL's life, not the same
+  thing.
+
+## Notes
 
 - **Authentication**: Access to the Domain Expert screen (`/catalog`) requires logging in with one of the team member credentials above. The Orders screen remains shared between receptionist and kitchen staff.
 - Removing a catalog item doesn't currently re-check existing orders that

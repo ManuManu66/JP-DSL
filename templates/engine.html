@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Engine</h2>
+<p class="hint">
+  Domain Expert-only, technical page. It lists every model the Engine
+  (textX + our validators) can generate from what is currently stored,
+  separate from the Orders screen used by the receptionist and kitchen
+  staff.
+</p>
+
+<h3>Catalog model</h3>
+<p><a href="{{ url_for('catalog_model') }}">View generated model (catalog.pizza)</a></p>
+
+<h3>Order models</h3>
+{% if not orders %}
+  <p class="empty">No orders yet.</p>
+{% endif %}
+<table class="orders">
+  <thead>
+    <tr><th>#</th><th>Customer</th><th>Status</th><th>Model</th></tr>
+  </thead>
+  <tbody>
+    {% for order in orders %}
+    <tr>
+      <td>{{ order.id }}</td>
+      <td>{{ order.customer }}</td>
+      <td><span class="badge">{{ order.status }}</span></td>
+      <td><a href="{{ url_for('order_model', order_id=order.id) }}">View model</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

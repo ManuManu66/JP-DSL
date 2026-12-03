@@ -1,14 +1,23 @@
 """
-Bridges the JSON storage used by the web IDE with the textX grammar and
-validators the team already defined and tested (pizzeria.tx, validator.py,
-validate_catalog.py).
+This module IS the Pizzeria DSL Engine: the component that takes a model
+(catalog or order, as real Pizzeria DSL text) and interprets it — parsing
+it with textX against our pizzeria.tx grammar, then running it through the
+validators (validator.py, validate_catalog.py) that enforce every business
+rule the grammar itself cannot.
 
-Every time an order or the catalog is created/edited through the IDE, we
-render it back into real Pizzeria DSL syntax, parse it with the SAME
-grammar used in class, and run it through the SAME validation functions.
-If the grammar or the validators reject it, the IDE refuses to save it.
-This keeps the web app from ever drifting away from the language we
-defined in the Rules and Grammar document.
+The IDE (app.py) never writes to storage directly. Every create/update/
+delete first comes through here: we render the JSON the IDE works with
+back into a real DSL *model* (plain text that conforms to pizzeria.tx),
+hand that model to the Engine to be parsed and validated, and only save it
+if the Engine accepts it. If the grammar or the validators reject it,
+nothing is saved.
+
+Design-time vs. runtime:
+  - The Domain Expert IDE (/catalog) is a DESIGN-TIME tool: it is where the
+    catalog *model* is authored and changed.
+  - The Orders screens (/, /orders/...) are the RUNTIME system: they use
+    this same Engine to parse and validate each order *model* against the
+    current catalog model while the pizzeria is actually operating.
 """
 
 import os
@@ -103,3 +112,19 @@ def validate_order_data(order: dict, catalog: dict):
     )
     errors = validate_order(order_model, catalog_model)
     return (len(errors) == 0), errors
+
+
+# --------------------------------------------------------------- models --
+# These two functions are what make the generated models *visible*: they
+# don't validate anything new, they just return the same DSL text the
+# Engine already builds internally, so it can be shown or downloaded.
+
+def export_catalog_model(catalog: dict) -> str:
+    """Return the current catalog as a real Pizzeria DSL model (text)."""
+    return render_catalog_block(catalog)
+
+
+def export_order_model(order: dict, catalog: dict) -> str:
+    """Return a single order (plus the catalog it depends on) as a real
+    Pizzeria DSL model (text)."""
+    return render_catalog_block(catalog) + "\n" + render_order_block(order)
