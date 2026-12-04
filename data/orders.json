@@ -1,5 +1,5 @@
 {
-  "next_id": 6,
+  "next_id": 8,
   "orders": [
     {
       "customer": "Luis Garcia",
@@ -97,7 +97,7 @@
     {
       "customer": "louie montenegro",
       "contact": "loiuie2782382",
-      "status": "ready",
+      "status": "completed",
       "items": [
         {
           "type": "pizza",
@@ -116,6 +116,49 @@
         }
       ],
       "id": 5
+    },
+    {
+      "customer": "Manu",
+      "contact": "12345678",
+      "status": "pending",
+      "items": [
+        {
+          "type": "pizza",
+          "quantity": 2,
+          "crust": "traditional",
+          "sauce": "alfredo",
+          "cheese": "mozzarella",
+          "toppings": [
+            "sausage",
+            "ham",
+            "mushrooms"
+          ]
+        }
+      ],
+      "id": 6
+    },
+    {
+      "customer": "Miss Tania",
+      "contact": "88888888",
+      "status": "completed",
+      "items": [
+        {
+          "type": "pizza",
+          "quantity": 1,
+          "crust": "thin",
+          "sauce": "pesto",
+          "cheese": "mozzarella",
+          "toppings": [
+            "salami"
+          ]
+        },
+        {
+          "type": "drink",
+          "quantity": 1,
+          "drink": "lemonade"
+        }
+      ],
+      "id": 7
     }
   ]
 }
